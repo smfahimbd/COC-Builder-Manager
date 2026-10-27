@@ -228,14 +228,8 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .coc-upgrade-status.free { color: var(--ink-soft); background: #e8e7dc; }
 .coc-upgrade-section { margin: 35px 0; }
-.special-slot-section { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
-.special-slot-row {
-  min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: rgba(32, 52, 56, .72);
-}
+.special-slot-section { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 12px; width: 100%;}
+.special-slot-row { width: 100%; min-width: 0; box-sizing: border-box; }
 .special-slot-row.is-busy { border-color: #3c6b62; background: rgba(39, 67, 63, .52); }
 .special-slot-row.is-disabled { border-style: dashed; color: var(--ink-faint); background: transparent; }
 .special-slot-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
