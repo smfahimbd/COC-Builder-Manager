@@ -14,21 +14,42 @@ export function getUpgradeProgress(upgrade: Upgrade, now: number) {
     : Number.isFinite(end)
       ? end - duration
       : now;
-  return Math.min(100, Math.max(0, ((now - progressStart) / duration) * 100));
+  const remaining = end - now;
+  const progress = Math.min(100, Math.max(0, ((now - progressStart) / duration) * 100));
+  // Show 99% max until upgrade is fully complete (remaining <= 0)
+  return remaining > 0 ? Math.min(99, progress) : 100;
 }
 
 export function formatDuration(milliseconds: number) {
-  const totalMinutes = Math.ceil(Math.max(0, milliseconds) / 60_000);
-  const days = Math.floor(totalMinutes / 1440);
-  const hours = Math.floor((totalMinutes % 1440) / 60);
-  const minutes = totalMinutes % 60;
+  const totalSeconds = Math.ceil(Math.max(0, milliseconds) / 1000);
 
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-  return `${totalMinutes}m`;
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (days > 0) return `${days}d ${hours}h ${minutes}m`;
+  if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`;
+  if (minutes > 0) return `${minutes}m ${seconds}s`;
+
+  return `${seconds}s`;
 }
 
 export function formatRemaining(endTime: string, now: number) {
   const remaining = new Date(endTime).getTime() - now;
-  return remaining <= 0 ? 'Ready' : `${formatDuration(remaining)} left`;
+
+  if (remaining <= 0) return 'Free';
+
+  const totalMinutes = Math.ceil(remaining / 60_000);
+
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  const seconds = Math.ceil(remaining / 1000) % 60;
+
+  if (days > 0) return `${days}d ${hours}h left`;
+  if (hours > 0) return `${hours}h ${minutes}m left`;
+  if (minutes > 0) return `${minutes}m${seconds > 0 ? ` ${seconds}s` : ''} left`;
+
+  return `${seconds}s left`;
 }

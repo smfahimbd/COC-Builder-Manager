@@ -28,7 +28,9 @@ const Countdown: React.FC<CountdownProps> = ({ endTime, startTime, onFinish }) =
       const total = end - start;
       const done = remaining <= 0;
       setTimeLeft(Math.max(0, remaining));
-      setProgress(total > 0 ? Math.min(100, Math.max(0, ((now - start) / total) * 100)) : 100);
+      const progress = total > 0 ? Math.min(100, Math.max(0, ((now - start) / total) * 100)) : 100;
+      // Show 99% max until upgrade is fully complete (remaining <= 0)
+      setProgress(remaining > 0 ? Math.min(99, progress) : 100);
       setIsFinished(done);
       if (done && !finishedRef.current) {
         finishedRef.current = true;
@@ -46,7 +48,7 @@ const Countdown: React.FC<CountdownProps> = ({ endTime, startTime, onFinish }) =
   return (
     <div className="countdown-wrap" aria-label={isFinished ? 'Upgrade completed' : `${formatDuration(timeLeft)} remaining`}>
       <span className={`upgrade-time ${isFinished ? 'done' : ''}`}>
-        {isFinished ? 'Ready' : formatDuration(timeLeft)}
+        {isFinished ? 'Free' : formatDuration(timeLeft)}
       </span>
       <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
         <div className="progress-fill" style={{ width: `${progress}%` }} />

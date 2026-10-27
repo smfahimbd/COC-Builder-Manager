@@ -8,6 +8,7 @@ import Button from '@/components/Button';
 import Input from '@/components/Input';
 import Modal from '@/components/Modal';
 import Countdown from '@/components/Countdown';
+import CocUpgradeCard from '@/components/CocUpgradeCard';
 import { formatRemaining, getUpgradeProgress } from '@/lib/upgrade-time';
 
 type ModalMode = 'create' | 'edit' | 'manageUpgrades' | 'addUpgrade' | 'editUpgrade' | null;
@@ -104,7 +105,7 @@ function TimerSlotRow({
         </div>
       ) : (
         <p className="special-slot-hint">
-          {!enabled ? 'Enable this when the Pet House is unlocked.' : 'No active timer'}
+          {!enabled ? 'Enable this when the Pet House is unlocked.' : 'Free'}
         </p>
       )}
     </div>
@@ -170,8 +171,7 @@ function UpgradeDurationFields({
           max={field === 'hours' ? '23' : field === 'minutes' ? '59' : undefined}
           value={values[field]}
           onChange={(event) => onChange(field, event.target.value)}
-          placeholder="0"
-          required
+          placeholder=""
         />
       ))}
     </div>
@@ -213,10 +213,11 @@ export default function Home() {
 
   const [createName, setCreateName] = useState('');
   const [createBuilderCount, setCreateBuilderCount] = useState('5');
+  const [createPetHouseEnabled, setCreatePetHouseEnabled] = useState(false);
   const [editName, setEditName] = useState('');
   const [editBuilderCount, setEditBuilderCount] = useState('5');
   const [editPetHouseEnabled, setEditPetHouseEnabled] = useState(false);
-  const [duration, setDuration] = useState({ days: '0', hours: '0', minutes: '0' });
+  const [duration, setDuration] = useState({ days: '', hours: '', minutes: '' });
   const [editDuration, setEditDuration] = useState({ days: '0', hours: '0', minutes: '0' });
 
   const fetchGameIds = useCallback(async (quiet = false) => {
@@ -301,6 +302,17 @@ export default function Home() {
     return { total, busy, free: Math.max(0, total - busy) };
   }, [gameIds, now]);
 
+  const allActiveUpgrades = useMemo(() => {
+    const upgrades: { upgrade: Upgrade; gameName: string }[] = [];
+    gameIds.forEach((game) => {
+      const active = getActiveUpgrades(game, now);
+      active.forEach((upgrade) => {
+        upgrades.push({ upgrade, gameName: game.name });
+      });
+    });
+    return upgrades.sort((a, b) => new Date(a.upgrade.endTime).getTime() - new Date(b.upgrade.endTime).getTime());
+  }, [gameIds, now]);
+
   const availableAccounts = useMemo(
     () => orderedGameIds
       .map((game) => {
@@ -354,7 +366,7 @@ export default function Home() {
       const response = await fetch('/api/game-ids', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: createName.trim(), builderCount: Number(createBuilderCount) }),
+        body: JSON.stringify({ name: createName.trim(), builderCount: Number(createBuilderCount), petHouseEnabled: createPetHouseEnabled }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
@@ -363,6 +375,7 @@ export default function Home() {
       await fetchGameIds(true);
       setCreateName('');
       setCreateBuilderCount('5');
+      setCreatePetHouseEnabled(false);
       setShowReorder(false);
       closeModal();
     } catch (caught) {
@@ -431,9 +444,19 @@ export default function Home() {
   const openAddUpgrade = (game: GameId, slotType: UpgradeSlotType = 'builder') => {
     setSelectedGameId(game);
     setAddSlotType(slotType);
-    setDuration({ days: '0', hours: '0', minutes: '0' });
+    setDuration({ days: '', hours: '', minutes: '' });
     openModal('addUpgrade');
   };
+
+const handleDurationChange = (
+  field: 'days' | 'hours' | 'minutes',
+  value: string
+) => {
+  setDuration((current) => ({
+    ...current,
+    [field]: value,
+  }));
+};
 
   const handleAddUpgrade = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -527,6 +550,51 @@ export default function Home() {
       next.splice(targetIndex, 0, moved);
       return next;
     });
+  };
+
+  const [selectedForMove, setSelectedForMove] = useState<string | null>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+
+  const handleItemClick = (id: string) => {
+    console.log('handleItemClick called with:', id, 'selectedForMove:', selectedForMove);
+    if (selectedForMove === null) {
+      // First click - select the item
+      console.log('Selecting item:', id);
+      setSelectedForMove(id);
+    } else if (selectedForMove === id) {
+      // Click same item - deselect
+      console.log('Deselecting item:', id);
+      setSelectedForMove(null);
+    } else {
+      // Click different item - move selected item to this position
+      const targetIndex = draftOrderIds.indexOf(id);
+      console.log('Moving item from:', selectedForMove, 'to index:', targetIndex);
+      moveDraftAccount(selectedForMove, targetIndex);
+      setSelectedForMove(null);
+    }
+  };
+
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    e.dataTransfer.effectAllowed = 'move';
+    setDraggedId(id);
+    setSelectedForMove(null);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const handleDrop = (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    if (!draggedId || draggedId === targetId) return;
+    const targetIndex = draftOrderIds.indexOf(targetId);
+    moveDraftAccount(draggedId, targetIndex);
+    setDraggedId(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedId(null);
   };
 
   const saveAccountOrder = async () => {
@@ -697,28 +765,36 @@ export default function Home() {
                     const game = gameIds.find((item) => item._id === id);
                     if (!game) return null;
                     return (
-                      <li className="reorder-item" key={game._id}>
+                      <li
+                        className={`reorder-item ${selectedForMove === game._id ? 'is-selected' : ''} ${draggedId === game._id ? 'is-dragging' : ''}`}
+                        key={game._id}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, game._id)}
+                        onDragOver={handleDragOver}
+                        onDrop={(e) => handleDrop(e, game._id)}
+                        onDragEnd={handleDragEnd}
+                        role="button"
+                        tabIndex={0}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          handleItemClick(game._id);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleItemClick(game._id);
+                          }
+                        }}
+                      >
                         <span className="reorder-index">{String(index + 1).padStart(2, '0')}</span>
                         <div className="reorder-name">
                           <strong>{game.name}</strong>
                           <span>{game.builderCount} builders</span>
                         </div>
-                        <label className="reorder-position">
-                          <span>Position</span>
-                          <select
-                            value={index + 1}
-                            aria-label={`Set ${game.name} position`}
-                            onChange={(event) => moveDraftAccount(game._id, Number(event.target.value) - 1)}
-                          >
-                            {draftOrderIds.map((_, position) => (
-                              <option key={position} value={position + 1}>{position + 1}</option>
-                            ))}
-                          </select>
-                        </label>
-                        <div className="reorder-move-buttons">
-                          <button type="button" className="icon-button" aria-label={`Move ${game.name} up`} disabled={index === 0} onClick={() => moveDraftAccount(game._id, index - 1)}><Icon name="up" /></button>
-                          <button type="button" className="icon-button" aria-label={`Move ${game.name} down`} disabled={index === draftOrderIds.length - 1} onClick={() => moveDraftAccount(game._id, index + 1)}><Icon name="down" /></button>
-                        </div>
+                        {selectedForMove === game._id && (
+                          <div className="reorder-move-hint">Click another item to move here</div>
+                        )}
                       </li>
                     );
                   })}
@@ -807,14 +883,14 @@ export default function Home() {
                                     <span className="builder-progress-remaining">{formatRemaining(upgrade.endTime, now)}</span>
                                   </>
                                 ) : (
-                                  <span className="builder-progress-state">FREE</span>
+                                  <span className="builder-progress-state">Free</span>
                                 )}
                               </div>
                             );
                           })}
                         </div>
 
-                        <section className="special-slot-section" aria-label="Laboratory and Pet House timers">
+                         <section className="special-slot-section" aria-label="Laboratory and Pet House timers">
                           <TimerSlotRow
                             title="Laboratory"
                             gameName={game.name}
@@ -834,7 +910,7 @@ export default function Home() {
                             />
                           )}
                         </section>
-
+                        
                         <div className="card-footer">
                           <Button variant="success" disabled={freeCount === 0} onClick={() => openAddUpgrade(game)}>
                             <Icon name="plus" /> {freeCount === 0 ? 'No builders available' : 'Add builder upgrade'}
@@ -866,6 +942,23 @@ export default function Home() {
             <div>
               <Input label="Builder count" name="builder-count" type="number" min="1" max="20" value={createBuilderCount} onChange={(event) => setCreateBuilderCount(event.target.value)} required />
               <p className="field-help">Set the number of builders available in this village.</p>
+            </div>
+            <div className="pet-house-setting">
+              <label className="pet-house-setting-control">
+                <span className="pet-house-setting-copy">
+                  <strong>Pet House</strong>
+                  <small>{createPetHouseEnabled ? 'Adding to this account' : 'Not adding to this account'}</small>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={createPetHouseEnabled}
+                  onChange={(event) => setCreatePetHouseEnabled(event.target.checked)}
+                  aria-label="Add Pet House to this account"
+                />
+              </label>
+              <p className="field-help">
+                Add Pet House for tracking pet upgrades separately from builders.
+              </p>
             </div>
             {modalError && <div className="form-error" role="alert">{modalError}</div>}
             <div className="modal-actions">
@@ -982,7 +1075,7 @@ export default function Home() {
             </div>
             <div>
               <div className="field-label">Upgrade duration</div>
-              <UpgradeDurationFields values={duration} onChange={(field, value) => setDuration((current) => ({ ...current, [field]: value }))} />
+              <UpgradeDurationFields values={duration} onChange={handleDurationChange} />
               <p className="field-help">The timer starts as soon as you add this upgrade.</p>
             </div>
             {modalError && <div className="form-error" role="alert">{modalError}</div>}
