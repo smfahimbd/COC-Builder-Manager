@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
   try {
     await connectDB();
     const body = await request.json();
-    const { name, builderCount } = body;
+    const { name, builderCount, petHouseEnabled } = body;
 
     if (typeof name !== 'string' || !name.trim()) {
       return NextResponse.json({ error: 'Name is required' }, { status: 400 });
@@ -73,11 +73,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Builder count must be between 1 and 20' }, { status: 400 });
     }
 
+    const parsedPetHouseEnabled = petHouseEnabled === true;
+
     const gameId = await GameId.create({
       name: cleanedName,
       builderCount: parsedBuilderCount,
       orderIndex: gameIds.length ? Math.max(...gameIds.map((item) => item.orderIndex ?? -1)) + 1 : 0,
-      petHouseEnabled: false,
+      petHouseEnabled: parsedPetHouseEnabled,
       petHousePreferenceSet: true,
       upgrades: [],
     });
