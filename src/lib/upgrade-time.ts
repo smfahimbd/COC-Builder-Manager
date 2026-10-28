@@ -49,7 +49,7 @@ export function formatRemaining(endTime: string, now: number) {
 
   if (days > 0) return `${days}d ${hours}h left`;
   if (hours > 0) return `${hours}h ${minutes}m left`;
-  if (minutes > 0) return `${minutes}m${seconds > 0 ? ` ${seconds}s` : ''} left`;
+  if (minutes > 0) return `${minutes}m${seconds} left`;
 
   return `${seconds}s left`;
 }
