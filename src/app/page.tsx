@@ -355,8 +355,8 @@ export default function Home() {
     setModalError('');
     setSubmitting(false);
   };
-  const durationInMinutes = (value: { days: string; hours: string }) =>
-    (Number(value.days) || 0) * 1440 + (Number(value.hours) || 0) * 60;
+  const durationInMinutes = (value: { days: string; hours: string; minutes: string }) =>
+    (Number(value.days) || 0) * 1440 + (Number(value.hours) || 0) * 60 + (Number(value.minutes) || 0);
 
   const handleCreateAccount = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
