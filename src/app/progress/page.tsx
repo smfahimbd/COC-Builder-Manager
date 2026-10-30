@@ -10,7 +10,7 @@ export default function BuilderProgressPage() {
   const [now, setNow] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [timeFilter, setTimeFilter] = useState<'12h' | '24h'>('12h');
+  const [timeFilter, setTimeFilter] = useState<'1h' | '2h' | '3h' | '6h' | '12h' | '24h'>('1h');
 
   const loadAccounts = useCallback(async () => {
     try {
@@ -39,7 +39,8 @@ export default function BuilderProgressPage() {
   }, [loadAccounts]);
 
   const builderItems = useMemo(() => {
-    const filterHours = timeFilter === '12h' ? 12 : 24;
+    const filterHoursMap: Record<string, number> = { '1h': 1, '2h': 2, '3h': 3, '6h': 6, '12h': 12, '24h': 24 };
+    const filterHours = filterHoursMap[timeFilter] || 12;
     const filterTime = now + (filterHours * 60 * 60 * 1000);
 
     return accounts.flatMap((account) => {
@@ -66,7 +67,8 @@ export default function BuilderProgressPage() {
   }, [accounts, now, timeFilter]);
 
   const laboratoryItems = useMemo(() => {
-    const filterHours = timeFilter === '12h' ? 12 : 24;
+    const filterHoursMap: Record<string, number> = { '1h': 1, '2h': 2, '3h': 3, '6h': 6, '12h': 12, '24h': 24 };
+    const filterHours = filterHoursMap[timeFilter] || 12;
     const filterTime = now + (filterHours * 60 * 60 * 1000);
 
     return accounts.flatMap((account) => {
@@ -89,7 +91,8 @@ export default function BuilderProgressPage() {
   }, [accounts, now, timeFilter]);
 
   const petItems = useMemo(() => {
-    const filterHours = timeFilter === '12h' ? 12 : 24;
+    const filterHoursMap: Record<string, number> = { '1h': 1, '2h': 2, '3h': 3, '6h': 6, '12h': 12, '24h': 24 };
+    const filterHours = filterHoursMap[timeFilter] || 12;
     const filterTime = now + (filterHours * 60 * 60 * 1000);
 
     return accounts.flatMap((account) => {
@@ -146,20 +149,16 @@ export default function BuilderProgressPage() {
         <section className="progress-time-filter" aria-label="Time filter">
           <div className="progress-time-filter-label">Time range</div>
           <div className="progress-time-filter-buttons">
-            <button
-              className={`filter-button ${timeFilter === '12h' ? 'is-active' : ''}`}
-              type="button"
-              onClick={() => setTimeFilter('12h')}
-            >
-              Last 12h
-            </button>
-            <button
-              className={`filter-button ${timeFilter === '24h' ? 'is-active' : ''}`}
-              type="button"
-              onClick={() => setTimeFilter('24h')}
-            >
-              Last 24h
-            </button>
+            {(['1h', '2h', '3h', '6h', '12h', '24h'] as const).map((filter) => (
+              <button
+                key={filter}
+                className={`filter-button ${timeFilter === filter ? 'is-active' : ''}`}
+                type="button"
+                onClick={() => setTimeFilter(filter)}
+              >
+                {filter}
+              </button>
+            ))}
           </div>
         </section>
 
