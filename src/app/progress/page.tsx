@@ -182,14 +182,22 @@ export default function BuilderProgressPage() {
                 {builderItems.map(({ account, upgrade, builderNumber, progress }, index) => {
                   const remaining = Math.max(0, new Date(upgrade.endTime).getTime() - now);
                   return (
-                    <article className="progress-card-item" key={`${account._id}-${upgrade._id}`}>
-                      <div className="progress-card-rank">{String(index + 1).padStart(2, '0')}</div>
-                      <div className="progress-card-content">
-                        <h3 title={account.name}>{account.name}</h3>
-                        <div className="progress-card-builder">Builder {String(builderNumber).padStart(2, '0')}</div>
-                        <div className="progress-card-task" title={upgrade.name}>{upgrade.name || 'Builder upgrade'}</div>
+                    <article className="progress-list-item" key={`${account._id}-${upgrade._id}`}>
+                      <div className="progress-list-rank">{String(index + 1).padStart(2, '0')}</div>
+                      <div className="progress-list-content">
+                        <div className="progress-list-header">
+                          <h3 title={account.name}>{account.name}</h3>
+                          <span className="progress-list-remaining">{formatDuration(remaining)}</span>
+                        </div>
+                        <div className="progress-list-task">
+                          <span className="progress-list-task-name" title={upgrade.name}>
+                            <span className="progress-list-badge">B{String(builderNumber).padStart(2, '0')}</span>
+                            {upgrade.name || 'Builder upgrade'}
+                          </span>
+                          <span className="progress-list-task-percent">{Math.round(progress)}%</span>
+                        </div>
                         <div
-                          className="progress-card-track"
+                          className="progress-list-track"
                           role="progressbar"
                           aria-label={`${account.name} Builder ${builderNumber} progress`}
                           aria-valuemin={0}
@@ -197,10 +205,6 @@ export default function BuilderProgressPage() {
                           aria-valuenow={Math.round(progress)}
                         >
                           <span style={{ width: `${progress}%` }} />
-                        </div>
-                        <div className="progress-card-footer">
-                          <span className="progress-card-percent">{Math.round(progress)}%</span>
-                          <span className="progress-card-remaining">{formatDuration(remaining)}</span>
                         </div>
                       </div>
                     </article>
@@ -230,6 +234,7 @@ export default function BuilderProgressPage() {
                       <div className="progress-list-content">
                         <div className="progress-list-header">
                           <h3 title={account.name}>{account.name}</h3>
+                          <span className="progress-list-remaining">{formatDuration(remaining)}</span>
                         </div>
                         <div className="progress-list-task">
                           <span className="progress-list-task-name" title={upgrade.name}>{upgrade.name || 'Research'}</span>
@@ -245,10 +250,6 @@ export default function BuilderProgressPage() {
                         >
                           <span style={{ width: `${progress}%` }} />
                         </div>
-                      </div>
-                      <div className="progress-list-time">
-                        <span className="progress-list-remaining">{formatDuration(remaining)}</span>
-                        <span className="progress-list-status">Researching</span>
                       </div>
                     </article>
                   );
@@ -277,6 +278,7 @@ export default function BuilderProgressPage() {
                       <div className="progress-list-content">
                         <div className="progress-list-header">
                           <h3 title={account.name}>{account.name}</h3>
+                          <span className="progress-list-remaining">{formatDuration(remaining)}</span>
                         </div>
                         <div className="progress-list-task">
                           <span className="progress-list-task-name" title={upgrade.name}>{upgrade.name || 'Pet upgrade'}</span>
@@ -292,10 +294,6 @@ export default function BuilderProgressPage() {
                         >
                           <span style={{ width: `${progress}%` }} />
                         </div>
-                      </div>
-                      <div className="progress-list-time">
-                        <span className="progress-list-remaining">{formatDuration(remaining)}</span>
-                        <span className="progress-list-status">Upgrading</span>
                       </div>
                     </article>
                   );
